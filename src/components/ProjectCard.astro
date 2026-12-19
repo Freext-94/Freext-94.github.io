@@ -8,19 +8,15 @@ interface Props {
   index?: number;
 }
 
-const { project, wide = false, index = 0 } = Astro.props;
+const { project, index = 0 } = Astro.props;
 const detailUrl = projectPath(project.slug);
 const Cover = detailUrl ? 'a' : 'div';
+const order = String(index + 1).padStart(2, '0');
 ---
 
-<article
-  class:list={['card', 'lift', 'project', { wide }]}
-  data-reveal
-  style={`--i:${index}`}
->
+<article class="project" data-reveal style={`--i:${index}`}>
   <Cover class="cover" href={detailUrl} aria-label={detailUrl ? `查看项目详情：${project.name}` : undefined}>
     {
-      /* 图床偶发 404 时直接摘掉 img，让底层的渐变补位，不留破图 */
       project.image && (
         <img
           src={project.image}
@@ -34,15 +30,15 @@ const Cover = detailUrl ? 'a' : 'div';
       )
     }
     <span class="pattern" aria-hidden="true">{project.name.slice(0, 1)}</span>
-
-    <div class="cover-top">
-      {project.featured && <span class="pill pill-brand">精选</span>}
-      {project.status && <span class="badge">{project.status}</span>}
-    </div>
+    <span class="cover-num mono" aria-hidden="true">{order}</span>
+    <span class="hover-sticker" aria-hidden="true">查看项目 →</span>
   </Cover>
 
   <div class="body">
-    {project.category && <p class="category">{project.category}</p>}
+    <div class="meta">
+      <span>{project.category || '项目实践'}</span>
+      {project.status && <span class="status">● {project.status}</span>}
+    </div>
 
     <h3 class="title">
       {detailUrl ? <a href={detailUrl}>{project.name}</a> : project.name}
@@ -52,32 +48,11 @@ const Cover = detailUrl ? 'a' : 'div';
 
     {
       project.stack.length > 0 && (
-        <ul class="pills">
+        <ul class="stack" aria-label="技术栈">
           {project.stack.map((tool) => (
-            <li class="pill">{tool}</li>
+            <li>{tool}</li>
           ))}
         </ul>
-      )
-    }
-
-    {
-      (project.demo || project.repo) && (
-        <div class="links">
-          {project.demo && (
-            <a class="btn btn-primary" href={project.demo} rel="noopener noreferrer" target="_blank">
-              在线体验
-            </a>
-          )}
-          {project.repo && (
-            <a class="btn btn-ghost" href={project.repo} rel="noopener noreferrer" target="_blank">
-              源码
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 5h5v5M19 5l-8 8" />
-                <path d="M12 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-              </svg>
-            </a>
-          )}
-        </div>
       )
     }
   </div>
@@ -86,45 +61,55 @@ const Cover = detailUrl ? 'a' : 'div';
 <style>
   .project {
     position: relative;
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
     overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease),
+      border-color 0.3s;
+  }
+
+  .project:hover {
+    transform: translateY(-7px);
+    border-color: color-mix(in srgb, var(--accent-1) 32%, var(--border));
+    box-shadow: var(--shadow-lift);
   }
 
   .cover {
     position: relative;
     display: block;
-    text-decoration: none;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
-    background:
-      radial-gradient(120% 120% at 12% 8%, var(--bg-tint-1), transparent 60%),
-      radial-gradient(120% 120% at 88% 92%, var(--bg-tint-2), transparent 55%),
-      var(--brand-soft);
+    background: var(--brand-soft);
+    text-decoration: none;
   }
 
   .cover img {
-    position: relative;
-    z-index: 1;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    object-position: top center;
     transition: transform 0.7s var(--ease);
   }
 
   .project:hover .cover img {
-    transform: scale(1.045);
+    transform: scale(1.04);
   }
 
-  /* 没有封面时用首字当图形，卡片不会空一片 */
+  /* 没有封面时用首字兜底 */
   .pattern {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: clamp(3.5rem, 9vw, 5.5rem);
+    font-size: clamp(3rem, 8vw, 4.5rem);
     font-weight: 800;
-    letter-spacing: -0.05em;
-    background: var(--brand);
+    background: var(--text-gradient);
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
@@ -136,48 +121,71 @@ const Cover = detailUrl ? 'a' : 'div';
     display: none;
   }
 
-  .cover-top {
+  .cover-num {
     position: absolute;
-    inset: 0.75rem 0.75rem auto 0.75rem;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .cover-top :global(.pill) {
-    background: var(--surface-solid);
-    box-shadow: var(--shadow-card);
-  }
-
-  .badge {
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: color-mix(in oklab, var(--surface-solid) 86%, transparent);
+    top: 14px;
+    left: 14px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
     backdrop-filter: blur(6px);
-    font-size: 0.74rem;
-    font-weight: 560;
-    color: var(--text-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--accent-1);
+  }
+
+  .hover-sticker {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.7rem;
+    opacity: 0;
+    transform: translate(0, 10px) rotate(3deg);
+    transition:
+      opacity 0.35s var(--ease),
+      transform 0.35s var(--ease);
+  }
+
+  .project:hover .hover-sticker,
+  .project:focus-within .hover-sticker {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-2deg);
   }
 
   .body {
-    display: grid;
-    align-content: start;
-    gap: 0.6rem;
-    padding: clamp(1.15rem, 2.5vw, 1.6rem);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.5rem;
+    padding: 20px 22px 22px;
   }
 
-  .category {
-    font-size: 0.78rem;
-    font-weight: 660;
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
     letter-spacing: 0.04em;
-    color: var(--accent-2);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .status {
+    color: var(--accent-1);
   }
 
   .title {
-    font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+    margin: 0.15rem 0 0.1rem;
+    font-size: 1.07rem;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    font-weight: 650;
   }
 
   .title a {
@@ -190,66 +198,37 @@ const Cover = detailUrl ? 'a' : 'div';
     color: var(--accent-1);
   }
 
-  /* 摘要统一截到三行，否则卡片高度由文字多少决定，一排看过去参差不齐。
-     完整内容在详情页，这里不需要全展开。 */
+  /* 简介统一两行截断，完整内容在详情页 */
   .summary {
     color: var(--text-muted);
-    font-size: 0.94rem;
+    font-size: 0.84rem;
+    line-height: 1.72;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
   }
 
-  .pills {
+  .stack {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0.2rem 0 0;
-    padding: 0;
+    gap: 6px;
+    margin: auto 0 0;
+    padding: 16px 0 0;
     list-style: none;
   }
 
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-    margin-block-start: 0.5rem;
+  .stack li {
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--accent-soft, #e2efe9);
+    color: var(--accent-1);
+    font-size: 0.69rem;
+    line-height: 1.4;
   }
 
-  .links a {
-    position: relative;
-    z-index: 2;
-    padding: 0.42rem 0.9rem;
-    font-size: 0.85rem;
-  }
-
-  .links svg {
-    inline-size: 0.95rem;
-    block-size: 0.95rem;
-  }
-
-  /* 宽卡：封面在左，内容在右，给第一个精选项目留出分量 */
-  @media (width >= 56rem) {
-    .project.wide {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-      grid-column: 1 / -1;
-    }
-
-    .project.wide .cover {
-      aspect-ratio: auto;
-      block-size: 100%;
-      min-block-size: 17rem;
-    }
-
-    .project.wide .body {
-      padding: clamp(1.5rem, 3vw, 2.25rem);
-      align-content: center;
-    }
-
-    .project.wide .title {
-      font-size: clamp(1.5rem, 3vw, 2rem);
-    }
+  [data-theme='dark'] .stack li {
+    color: var(--accent-1);
   }
 </style>

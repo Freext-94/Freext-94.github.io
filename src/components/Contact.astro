@@ -148,7 +148,10 @@ if (profile.github) {
   .panel {
     position: relative;
     overflow: hidden;
-    padding: clamp(1.75rem, 4.5vw, 3.25rem);
+    padding: clamp(26px, 4.5vw, 50px);
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    background: var(--surface);
   }
 
   /* 右上角一团缓慢呼吸的品牌色，给整块内容一点纵深 */
@@ -159,7 +162,7 @@ if (profile.github) {
     inline-size: 26rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle, var(--bg-tint-2), transparent 68%);
+    background: radial-gradient(circle, var(--accent-soft, #e2efe9), transparent 68%);
     pointer-events: none;
     animation: float 12s var(--ease) infinite alternate;
   }
@@ -173,25 +176,28 @@ if (profile.github) {
   .content {
     position: relative;
     display: grid;
-    gap: 1rem;
-    max-inline-size: 46rem;
+    gap: 14px;
+    max-inline-size: 50rem;
   }
 
   .big {
-    font-size: clamp(1.7rem, 4.2vw, 2.8rem);
+    font-size: clamp(26px, 3.8vw, 40px);
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+    font-weight: 700;
   }
 
   .lede {
     color: var(--text-muted);
-    font-size: 1.02rem;
-    max-inline-size: 36rem;
+    font-size: 0.97rem;
+    max-inline-size: 38rem;
   }
 
   .links {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: 0.6rem;
-    margin: 1.5rem 0 0;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -201,7 +207,7 @@ if (profile.github) {
     align-items: center;
     gap: 0.7rem;
     padding: 0.65rem 0.8rem;
-    border-radius: var(--radius);
+    border-radius: 14px;
     border: 1px solid transparent;
     text-decoration: none;
     transition:
@@ -223,7 +229,7 @@ if (profile.github) {
     block-size: 2.1rem;
     border-radius: 0.65rem;
     border: 1px solid var(--border);
-    background: var(--surface-solid);
+    background: var(--surface);
     color: var(--accent-1);
     flex-shrink: 0;
     transition: transform 0.35s var(--ease), color 0.3s;
@@ -252,10 +258,10 @@ if (profile.github) {
     white-space: nowrap;
   }
 
-  /* ── 社交媒体 ───────────────────────────────────────── */
+  /* ── 社交媒体：悬停或点击翻转二维码 ─────────────────── */
 
   .socials {
-    margin-block-start: 1.75rem;
+    margin-block-start: 14px;
   }
 
   .socials-hint {
@@ -265,7 +271,6 @@ if (profile.github) {
 
   .social-list {
     display: grid;
-    /* 二维码本身只有 9.5rem，卡片拉满整行会留下大片空白 */
     grid-template-columns: repeat(auto-fill, minmax(11rem, 15rem));
     justify-content: start;
     gap: 0.6rem;
@@ -274,10 +279,6 @@ if (profile.github) {
     list-style: none;
   }
 
-  /*
-   * 正反面叠在同一个盒子里，二维码始终在卡片自己的边界内出现——
-   * .panel 有 overflow: hidden，往外抛的浮层会被裁掉。
-   */
   .social {
     position: relative;
     display: block;
@@ -285,8 +286,8 @@ if (profile.github) {
     min-block-size: 11rem;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-solid);
+    border-radius: 16px;
+    background: var(--surface);
     font: inherit;
     color: inherit;
     text-align: start;
@@ -329,20 +330,30 @@ if (profile.github) {
     transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
   }
 
+  .front {
+    justify-content: flex-start;
+    padding-inline-start: 1.1rem;
+  }
+
   .back {
     opacity: 0;
     transform: scale(0.94);
     display: grid;
     place-items: center;
+    padding: 12px;
     background: var(--sunken);
   }
 
+  /* 等比缩放，不拉伸也不超出卡片 */
   .back img {
-    inline-size: min(100%, 9.5rem);
-    aspect-ratio: 1;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 86%;
+    max-block-size: 86%;
     object-fit: contain;
     border-radius: 8px;
     background: #fff;
+    padding: 5px;
   }
 
   .social:hover .front,

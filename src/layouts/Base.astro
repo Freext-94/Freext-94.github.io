@@ -46,9 +46,10 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <meta name="description" content={description} />
     <meta name="author" content={profile.name} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#09080f" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href={profile.avatar || `${base}avatar.png`} />
+    <link rel="apple-touch-icon" href={profile.avatar || `${base}avatar.png`} />
+    <meta name="theme-color" content="#f7f6f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)" />
 
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={heading} />
@@ -83,28 +84,37 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       <slot />
     </main>
     <Footer profile={profile} source={contentSource} />
+    <a class="back-top" href="#top" aria-label="回到顶部" title="回到顶部" data-back-top>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5M6 11l6-6 6 6" />
+      </svg>
+    </a>
   </body>
 </html>
 
 <script>
+  document.querySelector('[data-back-top]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const targets = document.querySelectorAll<HTMLElement>('[data-reveal]');
+  const targets = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
 
-  if (reduce || !('IntersectionObserver' in window)) {
+  // 按位置判断入场：快速滚动或锚点跳转时也不会漏掉元素
+  const revealNow = () => {
+    for (const el of targets) {
+      if (!el.classList.contains('is-visible') && el.getBoundingClientRect().top < window.innerHeight - 40) {
+        el.classList.add('is-visible');
+      }
+    }
+  };
+
+  if (reduce) {
     targets.forEach((el) => el.classList.add('is-visible'));
   } else {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      },
-      // 底部留白，避免元素刚露头就触发，看起来像突然弹出来
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
-    );
-    targets.forEach((el) => observer.observe(el));
+    revealNow();
+    window.addEventListener('scroll', revealNow, { passive: true });
+    window.addEventListener('resize', revealNow);
   }
 
   const root = document.documentElement;
@@ -118,6 +128,35 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
 </script>
 
 <style is:global>
+  .back-top {
+    position: fixed;
+    inset: auto 24px 26px auto;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--surface) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    color: var(--text);
+    text-decoration: none;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s var(--ease), border-color 0.25s, color 0.25s, box-shadow 0.3s;
+  }
+  .back-top svg { width: 1.1rem; height: 1.1rem; }
+  .back-top:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-1);
+    color: var(--accent-1);
+    box-shadow: var(--shadow-lift);
+  }
+  .back-top:active { transform: scale(0.95); }
+  @media (width <= 46rem) {
+    .back-top { inset: auto 16px 18px auto; width: 42px; height: 42px; }
+  }
   .skip-link {
     position: absolute;
     inset-block-start: -4rem;

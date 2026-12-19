@@ -6,131 +6,162 @@ interface Props {
 }
 
 const { items } = Astro.props;
+
+/**
+ * 公司名隐私处理：只保留前两个字和后两个字，中间模糊并渐隐过渡。
+ * 名称太短（≤ 5 个字）时保持原样。
+ */
+const mask = (name: string) => {
+  const chars = [...name.trim()];
+  if (chars.length <= 5) return null;
+  return {
+    head: chars.slice(0, 2).join(''),
+    mid: chars.slice(2, -2).join(''),
+    tail: chars.slice(-2).join(''),
+  };
+};
 ---
 
 <ol class="timeline">
   {
-    items.map((item, index) => (
-      <li class="item" data-reveal style={`--i:${index}`}>
-        <span class="node" aria-hidden="true">
-          {item.current && <span class="live" />}
-        </span>
+    items.map((item, index) => {
+      const name = mask(item.company);
+      return (
+        <li class="item" data-reveal style={`--i:${index}`}>
+          <span class="node" aria-hidden="true">
+            {item.current && <span class="live" />}
+          </span>
 
-        <div class="card body">
-          <div class="head">
-            <h3>{item.company}</h3>
-            <span class="period mono">{item.period}</span>
-          </div>
+          <div class="card body">
+            <div class="head">
+              <h3 class="company">
+                {name ? (
+                  <>
+                    {name.head}
+                    <span class="blur-mid">{name.mid}</span>
+                    {name.tail}
+                  </>
+                ) : (
+                  item.company
+                )}
+              </h3>
+              <span class="period mono">{item.period}</span>
+            </div>
 
-          {item.role && <p class="role">{item.role}</p>}
+            {item.role && <p class="role">{item.role}</p>}
 
-          {item.duties.length > 0 && (
-            <ul class="duties">
-              {item.duties.map((line) => (
-                <li>{line}</li>
-              ))}
-            </ul>
-          )}
-
-          {item.achievements.length > 0 && (
-            <div class="outcomes">
-              <p class="outcomes-label">主要成果</p>
-              <ul>
-                {item.achievements.map((line) => (
+            {item.duties.length > 0 && (
+              <ul class="duties">
+                {item.duties.map((line) => (
                   <li>{line}</li>
                 ))}
               </ul>
-            </div>
-          )}
-        </div>
-      </li>
-    ))
+            )}
+
+            {item.achievements.length > 0 && (
+              <div class="outcomes">
+                <p class="outcomes-label">主要成果</p>
+                <ul>
+                  {item.achievements.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </li>
+      );
+    })
   }
 </ol>
 
 <style>
   .timeline {
-    --rail: 1.25rem;
+    --rail: 20px;
     position: relative;
     display: grid;
-    gap: 1.25rem;
+    gap: 22px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* 贯穿的渐变竖线，两端淡出 */
   .timeline::before {
     content: '';
     position: absolute;
-    inset-block: 0.5rem;
-    inset-inline-start: calc(var(--rail) / 2);
+    inset-block: 1.4rem;
+    inset-inline-start: calc(var(--rail) / 2 - 1px);
     inline-size: 2px;
     background: linear-gradient(
       to bottom,
-      transparent,
-      color-mix(in oklab, var(--accent-1) 45%, transparent) 10%,
-      color-mix(in oklab, var(--accent-2) 45%, transparent) 70%,
+      var(--accent-1),
+      color-mix(in srgb, var(--accent-1) 25%, transparent) 85%,
       transparent
     );
   }
 
   .item {
+    position: relative;
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr);
-    gap: clamp(0.75rem, 2vw, 1.25rem);
+    gap: 20px;
     align-items: start;
   }
 
   .node {
     position: relative;
-    block-size: 2.4rem;
-    justify-self: center;
-  }
-
-  .node::before {
-    content: '';
-    position: absolute;
-    inset-block-start: 0.6rem;
-    inset-inline-start: 50%;
-    translate: -50% 0;
-    inline-size: 0.72rem;
-    block-size: 0.72rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 12px;
+    block-size: 12px;
+    margin: 28px auto 0;
     border-radius: 50%;
-    background: var(--surface-solid);
     border: 2px solid var(--accent-1);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent-1) 14%, transparent);
-    transition: transform 0.35s var(--ease), border-color 0.35s;
+    background: var(--bg);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-1) 12%, transparent);
+    transition:
+      transform 0.3s var(--ease),
+      background 0.3s;
   }
 
-  .item:hover .node::before {
-    transform: scale(1.25);
-    border-color: var(--accent-2);
+  .item:hover .node {
+    background: var(--accent-1);
+    transform: scale(1.2);
   }
 
   .live {
-    position: absolute;
-    inset-block-start: 0.6rem;
-    inset-inline-start: 50%;
-    translate: -50% 0;
-    inline-size: 0.72rem;
-    block-size: 0.72rem;
+    inline-size: 6px;
+    block-size: 6px;
     border-radius: 50%;
-    background: var(--brand);
+    background: var(--accent-1);
     animation: breathe 2.6s var(--ease) infinite;
   }
 
   @keyframes breathe {
     50% {
-      transform: scale(1.35);
-      opacity: 0.75;
+      transform: scale(1.4);
+      opacity: 0.65;
     }
   }
 
   .body {
-    padding: clamp(1rem, 2.2vw, 1.4rem);
+    padding: 22px 26px 24px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
     display: grid;
-    gap: 0.55rem;
+    gap: 0.35rem;
+    transition:
+      transform 0.35s var(--ease),
+      box-shadow 0.35s var(--ease),
+      border-color 0.3s;
+  }
+
+  .body:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent-1) 24%, var(--border));
   }
 
   .head {
@@ -138,68 +169,86 @@ const { items } = Astro.props;
     align-items: baseline;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.35rem 1rem;
+    gap: 6px 18px;
+  }
+
+  .company {
+    font-size: 1.18rem;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  /* 中间文字模糊 + 两端渐隐，和前后两个字自然衔接 */
+  .blur-mid {
+    filter: blur(4.5px);
+    opacity: 0.75;
+    user-select: none;
+    padding-inline: 2px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
   }
 
   .period {
-    font-size: 0.78rem;
+    font-size: 0.69rem;
     color: var(--text-muted);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
   .role {
-    font-size: 0.88rem;
-    font-weight: 640;
-    color: var(--accent-2);
+    margin: 0.15rem 0 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 560;
+    color: var(--accent-1);
   }
 
   .duties {
     display: grid;
-    gap: 0.4rem;
-    margin: 0.15rem 0 0;
+    gap: 5px;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .duties li {
     position: relative;
-    padding-inline-start: 1rem;
-    font-size: 0.92rem;
+    padding-inline-start: 15px;
+    font-size: 0.84rem;
+    line-height: 1.75;
     color: var(--text-muted);
   }
 
   .duties li::before {
     content: '';
     position: absolute;
-    inset-inline-start: 0;
-    inset-block-start: 0.62em;
-    inline-size: 0.34rem;
-    block-size: 0.34rem;
-    border-radius: 2px;
-    background: var(--brand);
+    inset-inline-start: 2px;
+    inset-block-start: 0.72em;
+    inline-size: 5px;
+    block-size: 5px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
   }
 
-  /* 成果和职责视觉上分块，避免两堆要点混在一起 */
   .outcomes {
-    margin-block-start: 0.5rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius);
-    background: var(--brand-soft);
-    border: 1px solid color-mix(in oklab, var(--accent-1) 22%, transparent);
+    margin-block-start: 12px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: linear-gradient(120deg, var(--accent-soft, #e2efe9), color-mix(in srgb, var(--accent-2) 12%, var(--surface)));
+    border: 1px solid color-mix(in srgb, var(--accent-1) 14%, var(--border));
   }
 
   .outcomes-label {
-    font-size: 0.74rem;
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     color: var(--accent-1);
-    margin-block-end: 0.45rem;
   }
 
   .outcomes ul {
     display: grid;
-    gap: 0.35rem;
+    gap: 5px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -207,19 +256,21 @@ const { items } = Astro.props;
 
   .outcomes li {
     position: relative;
-    padding-inline-start: 1rem;
-    font-size: 0.9rem;
+    padding-inline-start: 17px;
+    font-size: 0.79rem;
+    line-height: 1.7;
+    color: var(--text-muted);
   }
 
   .outcomes li::before {
     content: '';
     position: absolute;
     inset-inline-start: 0;
-    inset-block-start: 0.6em;
-    inline-size: 0.55rem;
-    block-size: 0.28rem;
-    border-inline-start: 2px solid var(--accent-1);
-    border-block-end: 2px solid var(--accent-1);
-    transform: rotate(-45deg);
+    inset-block-start: 0.42em;
+    inline-size: 11px;
+    block-size: 11px;
+    background: var(--accent-1);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/contain no-repeat;
   }
 </style>

@@ -13,10 +13,7 @@ const { id, eyebrow, title, description } = Astro.props;
   <div class="shell">
     <header class="section-head" data-reveal>
       <p class="eyebrow">{eyebrow}</p>
-      <h2>
-        {title}
-        <span class="hash" aria-hidden="true">#</span>
-      </h2>
+      <h2>{title}</h2>
       {description && <p class="lede">{description}</p>}
     </header>
     <slot />

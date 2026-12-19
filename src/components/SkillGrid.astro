@@ -14,28 +14,68 @@ const groups = skills.reduce<Map<string, Skill[]>>((acc, skill) => {
   else acc.set(skill.category, [skill]);
   return acc;
 }, new Map());
+
+// 分类图标：手绘线性 SVG，识别不到的分类退回首字
+const CATEGORY_ICONS: Record<string, string> = {
+  数据分析与企业数字化:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  业务运营与项目管理:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/></svg>',
+  'AI 应用与自动化':
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg>',
+  视觉设计与内容制作:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a5 5 1 1 1 0-10h4.5A3.5 3.5 0 0 0 20 3.5 3.5 3.5 0 0 0 16.5 3H12Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>',
+  容器化与应用部署:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+  'Web 开发与 API 集成':
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5l-3 14"/></svg>',
+};
+
+const iconFor = (category: string) =>
+  CATEGORY_ICONS[category] ?? category.trim().slice(0, 1);
 ---
 
+<div class="skill-browser" data-skill-browser>
+  {groups.size > 1 && (
+    <div class="category-list" aria-label="技能分类" hidden>
+      {[...groups.keys()].map((category, i) => (
+        <button type="button" data-category={i} aria-controls={`skill-panel-${i}`}>
+          <span class="category-icon" aria-hidden="true">
+            {CATEGORY_ICONS[category] ? <span set:html={CATEGORY_ICONS[category]} /> : String(i + 1).padStart(2, '0')}
+          </span>
+          {category}
+        </button>
+      ))}
+    </div>
+  )}
 <div class="wrap">
   {
     [...groups].map(([category, items], groupIndex) => {
       const position = items.find((s) => s.position)?.position;
+      const icon = iconFor(category);
       return (
-        <div class="card group" data-reveal style={`--i:${groupIndex}`}>
+        <article class="card group" id={`skill-panel-${groupIndex}`} data-skill-panel>
           <header class="head">
-            <div class="titles">
-              <h3 class="title">
-                <span class="dot" aria-hidden="true"></span>
-                {category}
-              </h3>
-              {position && <span class="pill pill-brand">{position}</span>}
+            <div class="cat">
+              <span
+                class="cat-icon"
+                aria-hidden="true"
+                set:html={icon.startsWith('<svg') ? icon : icon}
+              />
+              <h3 class="title">{category}</h3>
             </div>
+            {position && <span class="pill pill-brand">{position}</span>}
           </header>
 
-          <ul class="list">
-            {items.map((skill, index) => (
-              <li class="row" data-reveal style={`--i:${index}`}>
-                <div class="gauge" style={`--target:${skill.level}`} aria-hidden="true">
+          <div class="list">
+            {items.map((skill) => (
+              <div class="row">
+                <div
+                  class="gauge"
+                  style={`--level:${skill.level}`}
+                  role="img"
+                  aria-label={`${skill.name} 熟练度 ${skill.level}%`}
+                >
                   <span class="num mono">{skill.level}</span>
                 </div>
 
@@ -50,105 +90,127 @@ const groups = skills.reduce<Map<string, Skill[]>>((acc, skill) => {
                     </ul>
                   )}
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
-        </div>
+          </div>
+        </article>
       );
     })
   }
 </div>
-
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-skill-browser]').forEach((root) => {
+    const list = root.querySelector<HTMLElement>('.category-list');
+    if (!list) return;
+    const buttons = [...list.querySelectorAll<HTMLButtonElement>('button')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-skill-panel]')];
+    const select = (index: number) => buttons.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === index));
+      panels[i].hidden = i !== index;
+    });
+    buttons.forEach((button, i) => button.addEventListener('click', () => select(i)));
+    list.hidden = false;
+    root.classList.add('enhanced');
+    select(0);
+  });
+</script>
 <style>
-  /*
-   * 用多列而不是 grid：grid 的等高行会让内容少的分组提前结束，
-   * 下方留出一大块空白，下一行还得等最高的那张。分组条目数从 1 到 4
-   * 差异很大，瀑布流才能把它们紧凑排下来。
-   */
+  .category-list { display:flex; flex-direction:column; gap:.45rem; }
+  .category-list[hidden], .group[hidden] { display:none; }
+  .category-list button { display:flex; align-items:center; gap:.7rem; text-align:start; padding:.8rem .9rem; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--text-muted); font:inherit; font-size:.92rem; cursor:pointer; }
+  .category-list button:hover { color:var(--text); background:var(--sunken); }
+  .category-list button[aria-pressed='true'] { background:var(--surface); color:var(--accent-1); border-color:var(--band-tint-border); box-shadow:var(--shadow-card); font-weight:650; }
+  .category-icon { display:grid; place-items:center; width:1.65rem; height:1.65rem; font:600 .72rem var(--font-mono); }
+  .category-icon :global(svg) { display:block; width:1.15rem; height:1.15rem; }
+  .skill-browser.enhanced { display:grid; grid-template-columns:minmax(12rem,.38fr) minmax(0,1fr); gap:clamp(1rem,3vw,2.5rem); align-items:start; }
+  .skill-browser.enhanced .wrap { display:block; }
+  @media (max-width:48rem) {
+    .skill-browser.enhanced { display:block; }
+    .category-list { flex-direction:row; overflow-x:auto; padding:.25rem .1rem .9rem; }
+    .category-list button { flex:none; white-space:nowrap; border-color:var(--border); }
+  }
   .wrap {
-    column-width: 23rem;
-    column-gap: clamp(1.25rem, 3vw, 1.9rem);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+    align-items: start;
   }
 
   .group {
-    break-inside: avoid;
-    margin-block-end: clamp(1.25rem, 3vw, 1.9rem);
-    padding: clamp(1.25rem, 2.5vw, 1.7rem);
+    padding: 26px 26px 28px;
+    border-radius: var(--radius-lg);
+    transition:
+      transform 0.35s var(--ease),
+      box-shadow 0.35s var(--ease),
+      border-color 0.3s;
+  }
+
+  .group:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent-1) 28%, var(--border));
+    box-shadow: var(--shadow-lift);
   }
 
   .head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    margin-block-end: 1.2rem;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-block-end: 20px;
   }
 
-  .titles {
+  .cat {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 10px;
     min-inline-size: 0;
   }
 
+  .cat-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 8px;
+    background: var(--brand-soft);
+    color: var(--accent-1);
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .cat-icon :global(svg) {
+    inline-size: 15px;
+    block-size: 15px;
+  }
+
   .title {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
     font-size: 1.05rem;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
 
-  .title .dot {
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-radius: 3px;
-    background: var(--brand);
-    flex-shrink: 0;
-  }
-
   .list {
     display: grid;
-    gap: 1.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 21.6px;
   }
 
-  /*
-   * --gauge-size 必须声明在 .row 上：grid-template-columns 要用它，
-   * 而自定义属性只向下继承，写在 .gauge 上 .row 取不到，
-   * 整条 grid-template-columns 会失效退成单列。
-   */
   .row {
-    --gauge-size: 4.75rem;
-    --gauge-stroke: 0.5rem;
     display: grid;
-    grid-template-columns: var(--gauge-size) minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 16px;
     align-items: center;
   }
 
-  /* ── 圆环仪表 ───────────────────────────────────────── */
-
+  /* ── 圆环仪表：品牌三色，沿圆周扫出 ─────────────────── */
   .gauge {
-    --level: 0;
     position: relative;
-    inline-size: var(--gauge-size);
-    block-size: var(--gauge-size);
-    transition: --level 1.1s var(--ease) 0.12s;
+    inline-size: 76px;
+    block-size: 76px;
   }
 
-  .row.is-visible .gauge {
-    --level: var(--target, 0);
-  }
-
-  /*
-   * from 0deg 让起点在 12 点钟，顺时针扫满 360°，所以 level 每 1 分对应 3.6 度。
-   * 三段色让填充弧沿圆周走一遍品牌渐变；radial mask 把实心圆挖成环带。
-   */
   .gauge::before {
     content: '';
     position: absolute;
@@ -157,23 +219,23 @@ const groups = skills.reduce<Map<string, Skill[]>>((acc, skill) => {
     background: conic-gradient(
       from 0deg,
       var(--accent-1) 0deg,
-      var(--accent-2) calc(var(--level) * 1.8deg),
-      var(--accent-3) calc(var(--level) * 3.6deg),
+      var(--accent-3) calc(var(--level) * 1.8deg),
+      var(--accent-2) calc(var(--level) * 3.6deg),
+      color-mix(in oklab, var(--text) 10%, transparent) calc(var(--level) * 3.6deg + 0.001deg)
+    );
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 8px));
+    mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 8px));
+  }
+
+  [data-theme='dark'] .gauge::before {
+    background: conic-gradient(
+      from 0deg,
+      var(--accent-1) 0deg,
+      var(--accent-2) calc(var(--level) * 3.6deg),
       color-mix(in oklab, var(--text) 12%, transparent) calc(var(--level) * 3.6deg + 0.001deg)
-    );
-    -webkit-mask: radial-gradient(
-      closest-side,
-      transparent calc(100% - var(--gauge-stroke)),
-      #000 calc(100% - var(--gauge-stroke))
-    );
-    mask: radial-gradient(
-      closest-side,
-      transparent calc(100% - var(--gauge-stroke)),
-      #000 calc(100% - var(--gauge-stroke))
     );
   }
 
-  /* 数字落在圆环正中 */
   .num {
     position: absolute;
     inset: 0;
@@ -188,36 +250,55 @@ const groups = skills.reduce<Map<string, Skill[]>>((acc, skill) => {
 
   .text {
     display: grid;
-    gap: 0.3rem;
-    padding-block-start: 0.1rem;
+    gap: 5px;
+    align-content: center;
+    min-inline-size: 0;
   }
 
   .name {
-    font-weight: 640;
     font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
 
   .note {
-    font-size: 0.86rem;
     color: var(--text-muted);
+    font-size: 0.83rem;
     line-height: 1.65;
   }
 
-  /* 标签用中点串成一行，避免 17 条技能堆出上百个胶囊 */
-  /* 技能标签用小胶囊，和项目卡片里的技术栈保持同一套视觉 */
   .pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0.15rem 0 0;
+    gap: 6px;
+    margin: 2px 0 0;
     padding: 0;
     list-style: none;
   }
 
+  .pills :global(.pill) {
+    padding: 3px 9px;
+    border: 0;
+    background: var(--surface-soft);
+    font-size: 0.69rem;
+    line-height: 1.5;
+  }
+
+  @media (width <= 64rem) {
+    .wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+
   @media (width <= 30rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.5rem;
+      grid-template-columns: 60px minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .gauge {
+      inline-size: 60px;
+      block-size: 60px;
     }
   }
 </style>

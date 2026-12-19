@@ -13,49 +13,62 @@ const monthYear = (iso?: string) => {
   const [, year, month] = /^(\d{4})-(\d{2})/.exec(iso) ?? [];
   return year ? `${year}.${month}` : undefined;
 };
+
+// 封面优先用文章字段；如果封面是没被截成本地图的 Canva 链接（比如页号无效），
+// 退回正文里的第一张配图，避免卡片只剩首字占位。
+const coverOf = (article: (typeof articles)[number]) => {
+  const image = article.image;
+  if (image && !/canva\.com/i.test(image)) return image;
+  const firstImage = article.details?.find((block) => block.type === 'image');
+  return firstImage && firstImage.type === 'image' ? firstImage.url : image;
+};
 ---
 
-<ol class="list">
+<ol class="article-grid">
   {
     articles.map((article, index) => {
       const published = monthYear(article.publishedOn);
       const href = articlePath(article.slug);
       const Cover = href ? 'a' : 'div';
+      const coverImage = coverOf(article);
       return (
-        <li class="card lift row" data-reveal style={`--i:${index}`}>
+        <li class="article-card" data-reveal style={`--i:${index}`}>
           <Cover class="cover" href={href} aria-label={href ? article.title : undefined}>
             <span class="initial" aria-hidden="true">
               {article.title.trim().slice(0, 1) || '文'}
             </span>
-            {article.image && (
+            {coverImage && (
               <img
-                src={article.image}
+                src={coverImage}
                 alt={`${article.title} 封面`}
                 loading="lazy"
                 decoding="async"
                 onerror="this.remove()"
               />
             )}
+            {href && <span class="hover-sticker" aria-hidden="true">阅读 →</span>}
           </Cover>
 
-          <div class="meta">
-            {article.category && <span class="pill pill-brand">{article.category}</span>}
-            {published && <span class="when mono">{published}</span>}
+          <div class="body">
+            <div class="meta">
+              {article.category && <span class="pill pill-brand">{article.category}</span>}
+              {published && <span class="when mono">{published}</span>}
+            </div>
+
+            <h3 class="title">
+              {href ? <a href={href}>{article.title}</a> : article.title}
+            </h3>
+
+            {article.summary && <p class="summary">{article.summary}</p>}
+
+            {article.tags.length > 0 && (
+              <ul class="tags">
+                {article.tags.map((tag) => (
+                  <li class="pill">{tag}</li>
+                ))}
+              </ul>
+            )}
           </div>
-
-          <h3 class="title">
-            {href ? <a href={href}>{article.title}</a> : article.title}
-          </h3>
-
-          {article.summary && <p class="summary">{article.summary}</p>}
-
-          {article.tags.length > 0 && (
-            <ul class="pills">
-              {article.tags.map((tag) => (
-                <li class="pill">{tag}</li>
-              ))}
-            </ul>
-          )}
         </li>
       );
     })
@@ -63,32 +76,39 @@ const monthYear = (iso?: string) => {
 </ol>
 
 <style>
-  .list {
+  .article-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
-    gap: clamp(1.1rem, 2.5vw, 1.6rem);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
     margin: 0;
     padding: 0;
     list-style: none;
-    align-items: stretch;
   }
 
-  .row {
-    position: relative;
-    display: grid;
-    align-content: start;
-    gap: 0.55rem;
-    padding: clamp(1.15rem, 2.5vw, 1.6rem);
+  .article-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease),
+      border-color 0.3s;
   }
 
-  /* 封面用首字渐变兜底：图片加载失败时直接移除 img，底下这层就露出来 */
+  .article-card:hover {
+    transform: translateY(-7px);
+    border-color: color-mix(in srgb, var(--accent-1) 32%, var(--border));
+    box-shadow: var(--shadow-lift);
+  }
+
   .cover {
     position: relative;
     display: grid;
     place-items: center;
-    aspect-ratio: 16 / 9;
-    margin-block-end: 0.4rem;
-    border-radius: var(--radius-sm);
+    aspect-ratio: 16 / 10;
     overflow: hidden;
     background: var(--brand-soft);
     text-decoration: none;
@@ -100,32 +120,76 @@ const monthYear = (iso?: string) => {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    object-position: top center;
+    transition: transform 0.7s var(--ease);
+  }
+
+  .article-card:hover .cover img {
+    transform: scale(1.04);
   }
 
   .initial {
-    font-size: 2rem;
-    font-weight: 800;
+    font-family: var(--font-mono);
+    font-size: 2.75rem;
+    font-weight: 700;
     color: var(--accent-1);
     opacity: 0.5;
+  }
+
+  .cover img ~ .initial {
+    display: none;
+  }
+
+  .hover-sticker {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 1;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.7rem;
+    opacity: 0;
+    transform: translate(0, 10px) rotate(3deg);
+    transition:
+      opacity 0.35s var(--ease),
+      transform 0.35s var(--ease);
+  }
+
+  .article-card:hover .hover-sticker,
+  .article-card:focus-within .hover-sticker {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-2deg);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 20px 22px 22px;
   }
 
   .meta {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
+    gap: 10px;
+    font-size: 0.7rem;
   }
 
   .when {
-    font-size: 0.76rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
   .title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.012em;
+    margin: 0.1rem 0 0;
+    font-size: 1.15rem;
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -0.025em;
   }
 
   .title a {
@@ -139,16 +203,41 @@ const monthYear = (iso?: string) => {
   }
 
   .summary {
-    font-size: 0.92rem;
     color: var(--text-muted);
+    font-size: 0.84rem;
+    line-height: 1.75;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
-  .pills {
+  .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0.15rem 0 0;
-    padding: 0;
+    gap: 6px;
+    margin: auto 0 0;
+    padding: 12px 0 0;
     list-style: none;
+  }
+
+  .tags :global(.pill) {
+    padding: 3px 9px;
+    border: 0;
+    background: var(--surface-soft);
+    font-size: 0.69rem;
+  }
+
+  @media (width <= 64rem) {
+    .article-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 44rem) {
+    .article-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
